@@ -59,6 +59,36 @@ def test_race_grade_init_with_group_identified_as_flat():
     assert RaceGrade("Group 1").racing_code == RacingCode.FLAT
 
 
+@pytest.mark.parametrize("letter", ["A", "B"])
+def test_irish_handicap_grade(letter):
+    grade = RaceGrade(f"grade {letter.lower()} handicap")
+    assert grade.racing_code == RacingCode.NATIONAL_HUNT
+    assert str(grade) == f"Grade {letter}"
+    assert repr(grade) == f"<RaceGrade: Grade {letter}>"
+    assert grade == RaceGrade(str(grade))
+    assert hash(grade) == hash(RaceGrade(str(grade)))
+
+
+def test_irish_handicap_grades_are_distinct_from_their_sort_ranks():
+    a, b = RaceGrade("Grade A"), RaceGrade("Grade B")
+    assert RaceGrade("Grade 2") > a > b > RaceGrade(None)
+    assert not a < RaceGrade("Grade 3")
+    assert not a > RaceGrade("Grade 3")
+    assert not b < RaceGrade("Listed")
+    assert not b > RaceGrade("Listed")
+    assert a != 3
+    assert a != RaceGrade("Grade 3")
+    assert RaceGrade("Listed") != b
+    assert len({a, b, RaceGrade("Grade 3"), RaceGrade("Listed")}) == 4
+
+
+def test_irish_handicap_grades_are_not_flat_grades():
+    with pytest.raises(ValueError, match="conflicts"):
+        RaceGrade("Grade A", RacingCode.FLAT)
+    with pytest.raises(ValueError, match="not a valid"):
+        RaceGrade("Group B")
+
+
 def test_race_grade_init_not_possible_with_invalid_int():
     with pytest.raises(ValueError):
         RaceGrade(4)

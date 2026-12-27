@@ -19,6 +19,13 @@ def test_race_level_can_be_initialised_with_g_string():
     assert RaceLevel("G1")
 
 
+@pytest.mark.parametrize("text", ["Grade A", "grade b handicap"])
+def test_race_level_irish_handicap(text):
+    level = RaceLevel(text)
+    assert level.grade == RaceGrade(text)
+    assert level.class_ == RaceClass(1)
+
+
 def test_race_level_can_be_initialised_with_listed():
     assert RaceLevel("Listed")
 

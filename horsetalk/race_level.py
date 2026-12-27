@@ -26,7 +26,9 @@ class RaceLevel:
             value
             if isinstance(value, RaceGrade)
             else RaceGrade(
-                value if "G" in str(value) or str(value).lower() == "listed" else None
+                value
+                if "g" in str(value).lower() or str(value).lower() == "listed"
+                else None
             )
         )
         self.class_ = (
