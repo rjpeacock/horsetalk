@@ -10,6 +10,9 @@ class RaceGrade(RepresentationalInt):
     """
     A class representing the grade of a race.
 
+    Irish Grade A and B handicaps retain their own labels and identities.
+    For ordering, they rank alongside Grade 3 and Listed respectively.
+
     """
 
     REGEX = r"G(?:roup|rade|)\s*"
@@ -31,8 +34,14 @@ class RaceGrade(RepresentationalInt):
 
         """
         grade_text = re.sub(RaceGrade.REGEX, "", str(grade or "").title())
+        handicap = re.fullmatch(
+            r"Grade\s*([AB])(?:\s+Handicap)?", str(grade).strip(), re.IGNORECASE
+        )
 
-        if grade_text.isdigit() and 1 <= int(grade_text) < 4:
+        if handicap:
+            # Use the BHA penalty equivalents as sort ranks, not grade names.
+            grade_value = 3 if handicap[1].upper() == "A" else 4
+        elif grade_text.isdigit() and 1 <= int(grade_text) < 4:
             grade_value = int(grade_text)
         elif grade_text == "Listed":
             grade_value = 4
@@ -54,13 +63,18 @@ class RaceGrade(RepresentationalInt):
             )
 
         instance = super().__new__(cls, grade_value)
+        instance._handicap = handicap[1].upper() if handicap else None
         instance.racing_code = code_from_grade or racing_code or RacingCode.FLAT
         return instance
 
     def __repr__(self):
+        if self._handicap:
+            return f"<RaceGrade: {self}>"
         return f"<RaceGrade: {str(int(self)) if int(self) < 4 else str(self) or 'Ungraded'}>"
 
     def __str__(self):
+        if self._handicap:
+            return f"Grade {self._handicap}"
         if super().__eq__(5):
             return ""
         if super().__eq__(4):
@@ -77,8 +91,11 @@ class RaceGrade(RepresentationalInt):
         return hash(str(self))
 
     def __eq__(self, other):
-        if isinstance(other, RaceGrade) or (
-            isinstance(other, int)
+        if isinstance(other, RaceGrade):
+            return self._handicap == other._handicap and super().__eq__(other)
+        if (
+            not self._handicap
+            and isinstance(other, int)
             and other < 4
             and not isinstance(other, RepresentationalInt)
         ):
@@ -87,14 +104,7 @@ class RaceGrade(RepresentationalInt):
         return False
 
     def __ne__(self, other):
-        if isinstance(other, RaceGrade) or (
-            isinstance(other, int)
-            and other < 4
-            and not isinstance(other, RepresentationalInt)
-        ):
-            return super().__ne__(other)
-
-        return True
+        return not self.__eq__(other)
 
     def __lt__(self, other):
         return super().__gt__(other)
